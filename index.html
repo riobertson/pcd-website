@@ -578,6 +578,12 @@ body{background:var(--bg);color:var(--text);font-family:Jost,sans-serif;font-siz
   .page-hero{padding:3rem 1.5rem 2.5rem;}
   .ph-ghost{font-size:30vw !important;}
 }
+
+/* Bio photo — real image */
+.bio-photo-img{padding:0;overflow:hidden;}
+.bio-img{width:100%;height:100%;min-height:320px;object-fit:cover;object-position:center top;display:block;}
+/* Bio initials placeholder */
+.bio-initials-placeholder{width:100%;min-height:320px;background:linear-gradient(145deg,rgba(107,31,58,0.4),rgba(14,27,46,0.9));display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:4rem;font-weight:300;color:rgba(255,255,255,0.15);letter-spacing:0.1em;}
 </style>
   
 </head>
@@ -762,9 +768,10 @@ body{background:var(--bg);color:var(--text);font-family:Jost,sans-serif;font-siz
   <div class="section">
     <div class="container">
       <div class="leadership-grid">
+        <!-- Senior Pastor -->
         <div class="bio-card">
-          <div class="bio-photo">
-            <div class="bio-photo-placeholder">Photo</div>
+          <div class="bio-photo bio-photo-img">
+            <img src="images/staff-michael-robertson.webp" alt="Pastor Michael Robertson" class="bio-img">
           </div>
           <div class="bio-content">
             <div class="bio-role">Senior Pastor</div>
@@ -772,7 +779,19 @@ body{background:var(--bg);color:var(--text);font-family:Jost,sans-serif;font-siz
             <div class="bio-rule"></div>
             <div class="bio-quote">"We exist to empower people for the purpose God created them for."</div>
             <div class="bio-text">Pastor Michael Robertson leads Purpose Church of Denton with a heart for restoration and community. His ministry is rooted in the belief that every person carries God-given purpose, and his calling is to help people discover and walk in that purpose.</div>
-            <a class="btn-outline" href="#" style="margin-top:0.5rem;display:inline-block;">Read Full Bio</a>
+          </div>
+        </div>
+        <!-- First Lady -->
+        <div class="bio-card">
+          <div class="bio-photo">
+            <div class="bio-initials-placeholder">LR</div>
+          </div>
+          <div class="bio-content">
+            <div class="bio-role">First Lady &amp; Co-Pastor</div>
+            <div class="bio-name">Lisa Robertson</div>
+            <div class="bio-rule"></div>
+            <div class="bio-quote">"Every woman carries the seeds of greatness — we are here to water them."</div>
+            <div class="bio-text">First Lady Lisa Robertson serves alongside Pastor Michael with a passion for women, families, and community outreach. She leads Ladies of Purpose and shepherds the heart of the church with grace, strength, and love.</div>
           </div>
         </div>
       </div>
@@ -781,11 +800,6 @@ body{background:var(--bg);color:var(--text);font-family:Jost,sans-serif;font-siz
         <div class="staff-title">Our <em style="font-style:italic;color:var(--g);">Staff</em></div>
         <div class="staff-rule"></div>
         <div class="staff-grid">
-          <div class="staff-card">
-            <div class="staff-avatar">LR</div>
-            <div class="staff-name">Lisa Robertson</div>
-            <div class="staff-role">Co-Pastor</div>
-          </div>
           <div class="staff-card">
             <div class="staff-avatar">TW</div>
             <div class="staff-name">Ty Wynn</div>
