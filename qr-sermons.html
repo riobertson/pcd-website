@@ -47,6 +47,7 @@ body{font-family:Jost,sans-serif;background:var(--n);color:var(--w);min-height:1
 .c-meta{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;}
 .c-date{font-size:0.67rem;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.38);}
 .c-series{font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--g);background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.22);padding:0.14rem 0.48rem;border-radius:2px;}
+.c-preview{font-size:0.78rem;color:rgba(255,255,255,0.28);margin-top:0.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:italic;line-height:1.4;}
 .c-arrow{color:rgba(255,255,255,0.18);font-size:1rem;flex-shrink:0;transition:color 0.2s,transform 0.2s;}
 .card:hover .c-arrow,.card:focus-visible .c-arrow{color:var(--g);transform:translateX(4px);}
 
@@ -211,6 +212,11 @@ function renderList() {
     '<div class="page-sub">' + SERMONS.length + ' Sermon' + (SERMONS.length !== 1 ? 's' : '') + '</div>';
 
   SERMONS.forEach(function(s, i) {
+    var firstNote = '';
+    if (s.notes) {
+      var nl = s.notes.split('\n').map(function(l) { return l.trim(); }).filter(Boolean);
+      if (nl.length) firstNote = nl[0];
+    }
     html +=
       '<div class="card" onclick="openDetail(' + i + ')" tabindex="0" role="button" ' +
         'aria-label="' + esc(s.title) + (s.date ? ', ' + fmtDateShort(s.date) : '') + '">' +
@@ -221,6 +227,7 @@ function renderList() {
             (s.date ? '<span class="c-date">' + esc(fmtDateShort(s.date)) + '</span>' : '') +
             (s.series ? '<span class="c-series">' + esc(s.series) + '</span>' : '') +
           '</div>' +
+          (firstNote ? '<div class="c-preview">' + esc(firstNote) + '</div>' : '') +
         '</div>' +
         '<span class="c-arrow" aria-hidden="true">›</span>' +
       '</div>';
