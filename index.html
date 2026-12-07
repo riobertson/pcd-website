@@ -340,7 +340,7 @@ body{font-family:Jost,sans-serif;background:var(--c);color:var(--td);line-height
     <div class="strip-item"><div class="strip-icon">⛪</div><div><div class="strip-label">Sunday Service</div><div class="strip-value">10:00 AM – 12:00 PM</div></div></div>
     <div class="strip-item"><div class="strip-icon">📍</div><div><div class="strip-label">Location</div><div class="strip-value">3401 E University Dr #101, Denton TX</div></div></div>
     <div class="strip-item"><div class="strip-icon">📺</div><div><div class="strip-label">Live Every Sunday</div><div class="strip-value">Facebook Live</div></div></div>
-    <div class="strip-item"><div class="strip-icon">📖</div><div><div class="strip-label">Midweek Manna</div><div class="strip-value">June 3, 2026 — Time TBD</div></div></div>
+    <div class="strip-item" id="strip-midweek"><div class="strip-icon">📖</div><div><div class="strip-label">Midweek Manna</div><div class="strip-value" id="strip-midweek-val">Every Wednesday</div></div></div>
   </div>
 
   <section class="section navy-bg">
@@ -1821,21 +1821,38 @@ function loadFromFirebase() {
     if (!events.length) return;
     var today = new Date();
     today.setHours(0,0,0,0);
-    // Sort by date ascending (soonest first)
+
+    // Populate strip bar with first recurring event that matches "Midweek Manna" or any midweek recurring
+    var midweekEl = document.getElementById("strip-midweek-val");
+    if (midweekEl) {
+      var midweekEv = events.find(function(ev) {
+        return ev.recurringEvent === "true" && ev.title && ev.title.toLowerCase().indexOf("manna") > -1;
+      });
+      if (!midweekEv) midweekEv = events.find(function(ev) {
+        return ev.recurringEvent === "true" && ev.recurDow && ["Monday","Tuesday","Wednesday","Thursday","Friday"].indexOf(ev.recurDow) > -1;
+      });
+      if (midweekEv) {
+        var label = "Every " + (midweekEv.recurDow || "week");
+        if (midweekEv.startTime) label += " · " + midweekEv.startTime;
+        midweekEl.textContent = label;
+      }
+    }
+
+    // Sort: recurring events first (no rawDate weight), then by date ascending
     events.sort(function(a,b){
+      if (a.recurringEvent === "true" && b.recurringEvent !== "true") return -1;
+      if (b.recurringEvent === "true" && a.recurringEvent !== "true") return 1;
       var da = a.rawDate ? new Date(a.rawDate + "T00:00:00") : new Date(0);
       var db2 = b.rawDate ? new Date(b.rawDate + "T00:00:00") : new Date(0);
       return da - db2;
     });
+
     var grid = document.getElementById("events-grid-container");
     if (!grid) return;
     var barColors = {"Sunday Service":"","Worship Night":"n","Fellowship":"g","Prayer Service":"","Community Outreach":"n","Annual Conference":"g","Other":""};
     var html = "";
     events.forEach(function(ev) {
-      var dp = ev.rawDate ? ev.rawDate.split("-") : null;
-      var dateObj = dp ? new Date(parseInt(dp[0]), parseInt(dp[1])-1, parseInt(dp[2])) : null;
-      var mo = dateObj ? dateObj.toLocaleString("en-US",{month:"short"}).toUpperCase() : "EVT";
-      var day = dateObj ? dateObj.getDate() : "-";
+      var isRecurring = ev.recurringEvent === "true";
       var bar = barColors[ev.type] || "";
       html += "<div class=\"event-card\">";
       if (ev.image) {
@@ -1845,13 +1862,25 @@ function loadFromFirebase() {
       }
       html += "<div class=\"event-body\">";
       html += "<div class=\"event-date-row\">";
-      html += "<div class=\"event-cal\"><div class=\"event-cal-mo\">" + mo + "</div><div class=\"event-cal-day\">" + day + "</div></div>";
+      if (isRecurring) {
+        html += "<div class=\"event-cal\" style=\"background:rgba(201,168,76,0.12);border-color:rgba(201,168,76,0.3);\"><div class=\"event-cal-mo\" style=\"font-size:0.55rem;\">EVERY</div><div class=\"event-cal-day\" style=\"font-size:0.9rem;line-height:1.1;\">" + (ev.recurDow||"WK").substring(0,3).toUpperCase() + "</div></div>";
+      } else {
+        var dp = ev.rawDate ? ev.rawDate.split("-") : null;
+        var dateObj = dp ? new Date(parseInt(dp[0]), parseInt(dp[1])-1, parseInt(dp[2])) : null;
+        var mo = dateObj ? dateObj.toLocaleString("en-US",{month:"short"}).toUpperCase() : "EVT";
+        var day = dateObj ? dateObj.getDate() : "-";
+        html += "<div class=\"event-cal\"><div class=\"event-cal-mo\">" + mo + "</div><div class=\"event-cal-day\">" + day + "</div></div>";
+      }
       html += "<div><div class=\"event-type\">" + (ev.type||"") + "</div><div class=\"event-title\">" + (ev.title||"") + "</div></div>";
       html += "</div>";
       if (ev.desc) html += "<p class=\"event-desc\">" + ev.desc + "</p>";
       if (ev.videoUrl) html += "<video src=\"" + ev.videoUrl + "\" controls playsinline style=\"width:100%;margin-top:0.8rem;display:block;\"></video>";
       html += "<div class=\"event-meta\">";
-      if (ev.startTime) html += "<div class=\"event-row\">&#9200; " + ev.startTime + (ev.endTime ? " - " + ev.endTime : "") + "</div>";
+      if (isRecurring) {
+        html += "<div class=\"event-row\">&#128260; Every " + (ev.recurDow||"week") + (ev.startTime ? " · " + ev.startTime + (ev.endTime ? " – " + ev.endTime : "") : "") + "</div>";
+      } else {
+        if (ev.startTime) html += "<div class=\"event-row\">&#9200; " + ev.startTime + (ev.endTime ? " - " + ev.endTime : "") + "</div>";
+      }
       if (ev.location) html += "<div class=\"event-row\">&#128205; " + ev.location + "</div>";
       html += "</div></div></div>";
     });

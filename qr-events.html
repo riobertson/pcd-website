@@ -68,13 +68,19 @@ function fetchEvents() {
       var docs = (data.documents || []).map(function(doc){
         var f = doc.fields || {};
         var get = function(k){ return f[k] ? (f[k].stringValue || '') : ''; };
-        return { title:get('title'), type:get('type'), date:get('date'), rawDate:get('rawDate'), startTime:get('startTime'), endTime:get('endTime'), location:get('location'), desc:get('desc') };
+        return { title:get('title'), type:get('type'), date:get('date'), rawDate:get('rawDate'), startTime:get('startTime'), endTime:get('endTime'), location:get('location'), desc:get('desc'), recurringEvent:get('recurringEvent'), recurDow:get('recurDow'), recurFreq:get('recurFreq') };
       }).filter(function(e){
         if (!e.title) return false;
+        if (e.recurringEvent === 'true') return true; // always show recurring events
         if (!e.rawDate) return true;
         return new Date(e.rawDate) >= today;
       });
-      docs.sort(function(a,b){ return new Date(a.rawDate||0)-new Date(b.rawDate||0); });
+      // recurring events first, then by date
+      docs.sort(function(a,b){
+        if (a.recurringEvent === 'true' && b.recurringEvent !== 'true') return -1;
+        if (b.recurringEvent === 'true' && a.recurringEvent !== 'true') return 1;
+        return new Date(a.rawDate||0)-new Date(b.rawDate||0);
+      });
       render(docs.slice(0,8));
     })
     .catch(function(){ render([]); });
@@ -88,8 +94,13 @@ function render(events) {
   }
   el.innerHTML = events.map(function(e){
     var meta = [];
-    if (e.date) meta.push('📅 ' + e.date);
-    if (e.startTime) meta.push('🕐 ' + e.startTime + (e.endTime ? ' – ' + e.endTime : ''));
+    if (e.recurringEvent === 'true') {
+      meta.push('🔁 Every ' + (e.recurDow || 'week'));
+      if (e.startTime) meta.push('🕐 ' + e.startTime + (e.endTime ? ' – ' + e.endTime : ''));
+    } else {
+      if (e.date) meta.push('📅 ' + e.date);
+      if (e.startTime) meta.push('🕐 ' + e.startTime + (e.endTime ? ' – ' + e.endTime : ''));
+    }
     if (e.location) meta.push('📍 ' + e.location);
     return '<div class="event-card">' +
       (e.type ? '<div class="event-type">' + esc(e.type) + '</div>' : '') +
