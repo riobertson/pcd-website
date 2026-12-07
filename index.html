@@ -1305,45 +1305,40 @@ function loadEventsFromDash() {
 function renderFirebaseEvents(events, grid) {
   var barColors = {'Sunday Service':'','Worship Night':'n','Fellowship':'g','Prayer Service':'',
     'Community Outreach':'n','Annual Conference':'g','Other':''};
+  // Recurring events first, then by date ascending
+  events.sort(function(a, b) {
+    if (a.recurringEvent === 'true' && b.recurringEvent !== 'true') return -1;
+    if (b.recurringEvent === 'true' && a.recurringEvent !== 'true') return 1;
+    return new Date(a.rawDate || 0) - new Date(b.rawDate || 0);
+  });
   grid.innerHTML = events.map(function(ev) {
-    var dateObj = ev.rawDate ? new Date(ev.rawDate + 'T00:00:00') : new Date();
-    var mo = dateObj.toLocaleString('en-US',{month:'short'}).toUpperCase();
-    var day = dateObj.getDate();
+    var isRecurring = ev.recurringEvent === 'true';
     var bar = barColors[ev.type] || '';
     var imgHtml = ev.image
-      ? '<div style="width:100%;"><img src="' + ev.image + '" alt="' + ev.title + '" style="width:100%;height:auto;display:block;"/></div>'
+      ? '<div class="event-img-wrap"><img src="' + ev.image + '" alt="' + ev.title + '" style="width:100%;height:auto;display:block;"/>' + (isRecurring ? '<div class="event-recur-banner">🔁 Recurring</div>' : '') + '</div>'
       : '<div class="event-bar' + (bar ? ' '+bar : '') + '"></div>';
-    var descHtml = (ev.desc || ev.description)
-      ? '<p class="event-desc">' + (ev.desc || ev.description) + '</p>'
-      : '';
-    var videoHtml = ev.videoUrl
-      ? '<video src="' + ev.videoUrl + '" controls playsinline style="width:100%;margin-top:0.8rem;display:block;"></video>'
-      : '';
-    var packingHtml = ev.packingList
-      ? '<div style="background:#f7f3ee;border-left:3px solid #6B1F3A;padding:0.85rem 1rem;margin-top:0.8rem;font-size:0.82rem;color:#4A4036;line-height:1.7;"><strong style="display:block;margin-bottom:0.25rem;text-transform:uppercase;font-size:0.65rem;letter-spacing:0.15em;color:#6B1F3A;">What to Bring</strong>' + ev.packingList + '</div>'
-      : '';
-    var regHtml = ev.registrationLink
-      ? '<a href="' + ev.registrationLink + '" target="_blank" style="display:block;margin-top:0.9rem;background:#6B1F3A;color:#fff;padding:0.85rem 1.5rem;font-family:Jost,sans-serif;font-size:0.75rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;text-decoration:none;text-align:center;">Register Now →</a>'
-      : '';
-    var formHtml = '';
-    var timeHtml = (ev.startTime || ev.time)
-      ? '<div class="event-row">&#9200; ' + (ev.startTime || ev.time) + (ev.endTime ? ' – ' + ev.endTime : '') + '</div>'
-      : '';
-    var locHtml = (ev.location || ev.loc)
-      ? '<div class="event-row">&#128205; ' + (ev.location || ev.loc) + '</div>'
-      : '';
+    var calHtml = isRecurring
+      ? '<div class="event-cal" style="background:rgba(201,168,76,0.12);border-color:rgba(201,168,76,0.3);"><div class="event-cal-mo" style="font-size:0.55rem;">EVERY</div><div class="event-cal-day" style="font-size:0.9rem;line-height:1.1;">' + (ev.recurDow||'WK').substring(0,3).toUpperCase() + '</div></div>'
+      : (function() {
+          var dateObj = ev.rawDate ? new Date(ev.rawDate + 'T00:00:00') : new Date();
+          return '<div class="event-cal"><div class="event-cal-mo">' + dateObj.toLocaleString('en-US',{month:'short'}).toUpperCase() + '</div><div class="event-cal-day">' + dateObj.getDate() + '</div></div>';
+        })();
+    var timeHtml = isRecurring
+      ? '<div class="event-row">&#128260; Every ' + (ev.recurDow||'week') + ((ev.startTime||ev.time) ? ' · ' + (ev.startTime||ev.time) + (ev.endTime ? ' – ' + ev.endTime : '') : '') + '</div>'
+      : ((ev.startTime || ev.time) ? '<div class="event-row">&#9200; ' + (ev.startTime || ev.time) + (ev.endTime ? ' – ' + ev.endTime : '') + '</div>' : '');
+    var locHtml = (ev.location || ev.loc) ? '<div class="event-row">&#128205; ' + (ev.location || ev.loc) + '</div>' : '';
+    var descHtml = (ev.desc || ev.description) ? '<p class="event-desc">' + (ev.desc || ev.description) + '</p>' : '';
+    var videoHtml = ev.videoUrl ? '<video src="' + ev.videoUrl + '" controls playsinline style="width:100%;margin-top:0.8rem;display:block;"></video>' : '';
+    var packingHtml = ev.packingList ? '<div style="background:#f7f3ee;border-left:3px solid #6B1F3A;padding:0.85rem 1rem;margin-top:0.8rem;font-size:0.82rem;color:#4A4036;line-height:1.7;"><strong style="display:block;margin-bottom:0.25rem;text-transform:uppercase;font-size:0.65rem;letter-spacing:0.15em;color:#6B1F3A;">What to Bring</strong>' + ev.packingList + '</div>' : '';
+    var regHtml = ev.registrationLink ? '<a href="' + ev.registrationLink + '" target="_blank" style="display:block;margin-top:0.9rem;background:#6B1F3A;color:#fff;padding:0.85rem 1.5rem;font-family:Jost,sans-serif;font-size:0.75rem;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;text-decoration:none;text-align:center;">Register Now →</a>' : '';
     return '<div class="event-card">'
       + imgHtml
       + '<div class="event-body">'
       + '<div class="event-date-row">'
-      + '<div class="event-cal"><div class="event-cal-mo">' + mo + '</div><div class="event-cal-day">' + day + '</div></div>'
+      + calHtml
       + '<div><div class="event-type">' + (ev.type || '') + '</div><div class="event-title">' + (ev.title || '') + '</div></div>'
       + '</div>'
-      + descHtml
-      + videoHtml
-      + packingHtml
-      + regHtml
-      + formHtml
+      + descHtml + videoHtml + packingHtml + regHtml
       + '<div class="event-meta">' + timeHtml + locHtml + '</div>'
       + '</div></div>';
   }).join('');
