@@ -2236,6 +2236,37 @@ let calSelectedDate = null;
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
+const DOW_IDX = {Sunday:0,Monday:1,Tuesday:2,Wednesday:3,Thursday:4,Friday:5,Saturday:6};
+
+function getEventsForDate(dateStr) {
+  const cellDate = new Date(dateStr + 'T00:00:00');
+  const cellDow = cellDate.getDay();
+  return DB.events.filter(function(e) {
+    // Always include events whose rawDate matches exactly
+    if (e.rawDate === dateStr) return true;
+    // For recurring events, check if this date falls on the right weekday
+    if (e.recurringEvent === 'true' && e.recurDow) {
+      const evDow = DOW_IDX[e.recurDow];
+      if (evDow !== cellDow) return false;
+      // Must be on or after start date
+      const startDate = e.rawDate ? new Date(e.rawDate + 'T00:00:00') : null;
+      if (startDate && cellDate < startDate) return false;
+      // Must be on or before end date if set
+      if (e.recurUntil) {
+        const untilDate = new Date(e.recurUntil + 'T00:00:00');
+        if (cellDate > untilDate) return false;
+      }
+      // For biweekly: only show every 2 weeks from start
+      if (e.recurFreq === 'biweekly' && startDate) {
+        const diffDays = Math.round((cellDate - startDate) / 86400000);
+        if (diffDays % 14 !== 0) return false;
+      }
+      return true;
+    }
+    return false;
+  });
+}
+
 function renderCalendar() {
   const label = document.getElementById('cal-month-label');
   if (!label) return;
@@ -2248,14 +2279,13 @@ function renderCalendar() {
 
   let cells = '';
 
-  // Empty cells before first day
   for (let i = 0; i < firstDay; i++) {
     cells += '<div style="min-height:70px;background:rgba(255,255,255,0.01);padding:0.3rem;"></div>';
   }
 
   for (let d = 1; d <= daysInMonth; d++) {
     const dateStr = calYear + '-' + String(calMonth+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
-    const dayEvents = DB.events.filter(e => e.rawDate === dateStr);
+    const dayEvents = getEventsForDate(dateStr);
     const isToday = d === today.getDate() && calMonth === today.getMonth() && calYear === today.getFullYear();
     const isSelected = calSelectedDate === dateStr;
     const isSunday = new Date(calYear, calMonth, d).getDay() === 0;
@@ -2267,7 +2297,7 @@ function renderCalendar() {
       onmouseenter="this.style.background='rgba(255,255,255,0.05)'"
       onmouseleave="this.style.background='${isSelected ? 'rgba(107,31,58,0.35)' : isToday ? 'rgba(201,168,76,0.08)' : 'rgba(255,255,255,0.02)'}'">
       <div style="font-size:0.8rem;font-weight:${isToday ? '700' : '400'};color:${isToday ? 'var(--g)' : isSunday ? 'rgba(201,168,76,0.6)' : 'rgba(255,255,255,0.7)'};margin-bottom:0.3rem;">${d}</div>
-      ${dayEvents.slice(0,2).map(e => `<div style="font-size:0.6rem;background:var(--b);color:#fff;padding:0.15rem 0.35rem;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:1px;">${e.title}</div>`).join('')}
+      ${dayEvents.slice(0,2).map(e => `<div style="font-size:0.6rem;background:${e.recurringEvent==='true'?'rgba(201,168,76,0.25)':'var(--b)'};color:${e.recurringEvent==='true'?'#C9A84C':'#fff'};padding:0.15rem 0.35rem;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:1px;">${e.recurringEvent==='true'?'🔁 ':''} ${e.title}</div>`).join('')}
       ${dayEvents.length > 2 ? `<div style="font-size:0.58rem;color:rgba(201,168,76,0.6);margin-top:1px;">+${dayEvents.length-2} more</div>` : ''}
     </div>`;
   }
@@ -2279,7 +2309,7 @@ function calSelectDay(dateStr, day) {
   calSelectedDate = dateStr;
   renderCalendar();
 
-  const dayEvents = DB.events.filter(e => e.rawDate === dateStr);
+  const dayEvents = getEventsForDate(dateStr);
   const detail = document.getElementById('cal-day-detail');
   const detailTitle = document.getElementById('cal-day-detail-title');
   const detailEvents = document.getElementById('cal-day-detail-events');
@@ -2292,10 +2322,10 @@ function calSelectDay(dateStr, day) {
   } else {
     detailEvents.innerHTML = dayEvents.map(e => `
       <div style="display:flex;align-items:flex-start;gap:1rem;padding:0.6rem 0;border-bottom:1px solid rgba(255,255,255,0.05);">
-        <div style="background:var(--b);padding:0.3rem 0.6rem;font-size:0.72rem;font-weight:600;white-space:nowrap;flex-shrink:0;">${e.startTime || 'All Day'}</div>
+        <div style="background:${e.recurringEvent==='true'?'rgba(201,168,76,0.2)':'var(--b)'};padding:0.3rem 0.6rem;font-size:0.72rem;font-weight:600;white-space:nowrap;flex-shrink:0;color:${e.recurringEvent==='true'?'#C9A84C':'#fff'};">${e.recurringEvent==='true' ? '🔁 Every '+e.recurDow : (e.startTime || 'All Day')}</div>
         <div>
           <div style="font-size:0.9rem;color:#fff;font-weight:500;">${e.title}</div>
-          <div style="font-size:0.78rem;color:rgba(255,255,255,0.8);margin-top:0.1rem;">${e.location || ''}</div>
+          <div style="font-size:0.78rem;color:rgba(255,255,255,0.6);margin-top:0.1rem;">${e.startTime ? e.startTime + (e.endTime?' – '+e.endTime:'') : ''}${e.location ? ' · '+e.location : ''}</div>
         </div>
         <button class="btn btn-red btn-sm" style="margin-left:auto;flex-shrink:0;" onclick="deleteEvent(${e.id})">Delete</button>
       </div>`).join('');
