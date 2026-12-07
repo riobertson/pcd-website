@@ -417,9 +417,60 @@ html,body{height:100%;font-family:'Jost',sans-serif;background:var(--n);color:va
       </div>
     </div>
     <div class="f-row">
-      <div class="f-group"><label class="f-label">Date</label><input class="f-input" id="e-date" type="date" onchange="calGoToDate(this.value)"/></div>
+      <div class="f-group"><label class="f-label">Date</label><input class="f-input" id="e-date" type="date" onchange="calGoToDate(this.value);syncRecurDow(this.value)"/></div>
       <div class="f-group"><label class="f-label">End Date <span style="color:rgba(255,255,255,0.7);font-size:0.62rem;text-transform:none;letter-spacing:0;">(optional — for multi-day events)</span></label><input class="f-input" id="e-end-date" type="date"/></div>
     </div>
+
+    <!-- RECURRING EVENT -->
+    <div style="background:rgba(107,31,58,0.1);border:1px solid rgba(107,31,58,0.3);padding:0.9rem 1.1rem;margin:0.2rem 0 0.6rem;">
+      <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.85rem;color:rgba(255,255,255,0.9);font-weight:500;user-select:none;">
+        <input type="checkbox" id="e-recurring" style="accent-color:var(--b);" onchange="toggleRecurring()">
+        🔁 Make this a recurring event
+      </label>
+      <div id="recurring-options" style="display:none;margin-top:0.9rem;">
+        <div class="f-row">
+          <div class="f-group">
+            <label class="f-label">Repeats</label>
+            <select class="f-select" id="e-recur-freq" onchange="updateRecurPreview();toggleRecurDowGroup()">
+              <option value="weekly">Every Week</option>
+              <option value="biweekly">Every 2 Weeks</option>
+              <option value="monthly">Monthly (same date)</option>
+            </select>
+          </div>
+          <div class="f-group" id="recur-dow-group">
+            <label class="f-label">Day of Week</label>
+            <select class="f-select" id="e-recur-dow" onchange="updateRecurPreview()">
+              <option value="0">Sunday</option>
+              <option value="1">Monday</option>
+              <option value="2">Tuesday</option>
+              <option value="3">Wednesday</option>
+              <option value="4">Thursday</option>
+              <option value="5">Friday</option>
+              <option value="6">Saturday</option>
+            </select>
+          </div>
+        </div>
+        <div class="f-row">
+          <div class="f-group">
+            <label class="f-label">End After</label>
+            <select class="f-select" id="e-recur-end-type" onchange="toggleRecurEndType()">
+              <option value="occurrences">Number of Occurrences</option>
+              <option value="date">Specific End Date</option>
+            </select>
+          </div>
+          <div class="f-group" id="recur-count-group">
+            <label class="f-label">Occurrences</label>
+            <input class="f-input" id="e-recur-count" type="number" min="2" max="52" value="8" oninput="updateRecurPreview()"/>
+          </div>
+          <div class="f-group" id="recur-until-group" style="display:none;">
+            <label class="f-label">Until Date</label>
+            <input class="f-input" id="e-recur-until" type="date" onchange="updateRecurPreview()"/>
+          </div>
+        </div>
+        <div id="recur-preview" style="font-size:0.78rem;color:rgba(201,168,76,0.85);margin-top:0.4rem;min-height:1.2em;"></div>
+      </div>
+    </div>
+
     <div class="f-row">
       <div class="f-group"><label class="f-label">Start Time</label><input class="f-input" id="e-start" type="time"/></div>
       <div class="f-group"><label class="f-label">End Time</label><input class="f-input" id="e-end" type="time"/></div>
@@ -1381,6 +1432,124 @@ function renderEmailChips() {
     `<span class="cal-chip">${e} <span class="cal-chip-remove" onclick="removeChip('${e}')">✕</span></span>`).join('');
 }
 
+// ══ RECURRING EVENT HELPERS ══
+function syncRecurDow(dateVal) {
+  if (!dateVal) return;
+  const dp = dateVal.split('-');
+  if (dp.length !== 3) return;
+  const d = new Date(parseInt(dp[0]), parseInt(dp[1])-1, parseInt(dp[2]));
+  const sel = document.getElementById('e-recur-dow');
+  if (sel) sel.value = d.getDay();
+  updateRecurPreview();
+}
+function toggleRecurring() {
+  const on = document.getElementById('e-recurring').checked;
+  document.getElementById('recurring-options').style.display = on ? 'block' : 'none';
+  if (on) {
+    syncRecurDow(document.getElementById('e-date').value);
+    updateRecurPreview();
+  }
+}
+function toggleRecurDowGroup() {
+  const freq = document.getElementById('e-recur-freq').value;
+  const grp = document.getElementById('recur-dow-group');
+  if (grp) grp.style.display = freq === 'monthly' ? 'none' : '';
+}
+function toggleRecurEndType() {
+  const type = document.getElementById('e-recur-end-type').value;
+  document.getElementById('recur-count-group').style.display = type === 'occurrences' ? '' : 'none';
+  document.getElementById('recur-until-group').style.display = type === 'date' ? '' : 'none';
+  updateRecurPreview();
+}
+function updateRecurPreview() {
+  const previewEl = document.getElementById('recur-preview');
+  if (!previewEl) return;
+  const dateVal = document.getElementById('e-date').value;
+  if (!dateVal) { previewEl.textContent = ''; return; }
+  const freq = document.getElementById('e-recur-freq').value;
+  const dow = parseInt(document.getElementById('e-recur-dow').value);
+  const endType = document.getElementById('e-recur-end-type').value;
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const freqLabel = freq === 'weekly' ? 'every week' : freq === 'biweekly' ? 'every 2 weeks' : 'monthly';
+  let count = 0, preview = '';
+  if (endType === 'occurrences') {
+    count = parseInt(document.getElementById('e-recur-count').value) || 8;
+    preview = `Will save ${count} events (${freqLabel}${freq !== 'monthly' ? ' on ' + days[dow] : ''})`;
+  } else {
+    const untilVal = document.getElementById('e-recur-until').value;
+    if (untilVal) {
+      const dates = buildRecurDates(dateVal, freq, dow, null, untilVal);
+      const until = new Date(untilVal + 'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+      preview = `Will save ${dates.length} events (${freqLabel}${freq !== 'monthly' ? ' on ' + days[dow] : ''}) until ${until}`;
+    }
+  }
+  previewEl.textContent = preview;
+}
+function buildRecurDates(startDate, freq, dow, count, untilDate) {
+  const dp = startDate.split('-');
+  let cur = new Date(parseInt(dp[0]), parseInt(dp[1])-1, parseInt(dp[2]));
+  const toStr = d => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const dy = String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${dy}`;
+  };
+  const dates = [toStr(cur)];
+  const until = untilDate ? new Date(untilDate + 'T23:59:59') : null;
+  const max = count ? count - 1 : 59;
+  if (freq === 'monthly') {
+    for (let i = 0; i < max; i++) {
+      cur = new Date(cur.getFullYear(), cur.getMonth() + 1, cur.getDate());
+      if (until && cur > until) break;
+      dates.push(toStr(cur));
+    }
+  } else {
+    const step = freq === 'biweekly' ? 14 : 7;
+    for (let i = 0; i < max; i++) {
+      cur = new Date(cur.getTime() + step * 86400000);
+      if (until && cur > until) break;
+      dates.push(toStr(cur));
+    }
+  }
+  return dates;
+}
+// ══ EDIT MODAL RECURRING HELPERS ══
+function toggleEditRecurring() {
+  const on = document.getElementById('edit-ev-recurring').checked;
+  document.getElementById('edit-recurring-options').style.display = on ? 'block' : 'none';
+  if (on) updateEditRecurPreview();
+}
+function toggleEditRecurEndType() {
+  const type = document.getElementById('edit-ev-recur-end-type').value;
+  document.getElementById('edit-recur-count-group').style.display = type === 'occurrences' ? '' : 'none';
+  document.getElementById('edit-recur-until-group').style.display = type === 'date' ? '' : 'none';
+  updateEditRecurPreview();
+}
+function updateEditRecurPreview() {
+  const el = document.getElementById('edit-recur-preview');
+  if (!el) return;
+  const dateVal = document.getElementById('edit-ev-date').value;
+  if (!dateVal) { el.textContent = ''; return; }
+  const freq = document.getElementById('edit-ev-recur-freq').value;
+  const dow = parseInt(document.getElementById('edit-ev-recur-dow').value);
+  const endType = document.getElementById('edit-ev-recur-end-type').value;
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const freqLabel = freq === 'weekly' ? 'every week' : freq === 'biweekly' ? 'every 2 weeks' : 'monthly';
+  let preview = '';
+  if (endType === 'occurrences') {
+    const count = parseInt(document.getElementById('edit-ev-recur-count').value) || 8;
+    preview = `Will add ${count - 1} more events after this one (${freqLabel}${freq !== 'monthly' ? ' on ' + days[dow] : ''})`;
+  } else {
+    const untilVal = document.getElementById('edit-ev-recur-until').value;
+    if (untilVal) {
+      const dates = buildRecurDates(dateVal, freq, dow, null, untilVal);
+      const until = new Date(untilVal + 'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+      preview = `Will add ${dates.length - 1} more events after this one until ${until}`;
+    }
+  }
+  el.textContent = preview;
+}
+
 function addEvent() {
   const title = document.getElementById('e-title').value.trim();
   const date = document.getElementById('e-date').value;
@@ -1389,98 +1558,125 @@ function addEvent() {
   const startTime = document.getElementById('e-start').value;
   const endTime = document.getElementById('e-end').value;
   const endDate = document.getElementById('e-end-date').value;
-  const dateParts = date.split('-');
-  const dateObj = new Date(parseInt(dateParts[0]), parseInt(dateParts[1])-1, parseInt(dateParts[2]));
-  const formattedDate = dateObj.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-  let formattedEndDate = '';
-  if (endDate) {
-    const edParts = endDate.split('-');
-    const edObj = new Date(parseInt(edParts[0]), parseInt(edParts[1])-1, parseInt(edParts[2]));
-    formattedEndDate = edObj.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-  }
+  const imgVal = document.getElementById('e-img-url') ? document.getElementById('e-img-url').value.trim() : '';
 
-  const event = {
-    id: Date.now(),
-    title,
+  // Build base event fields (shared across all occurrences)
+  const baseFields = {
     type: document.getElementById('e-type').value,
-    date: formattedDate,
-    rawDate: date,
-    endDate: formattedEndDate,
-    rawEndDate: endDate || '',
     startTime: startTime ? formatTime(startTime) : '',
     endTime: endTime ? formatTime(endTime) : '',
     location: document.getElementById('e-loc').value.trim(),
     desc: document.getElementById('e-desc').value.trim(),
     emails: [...emailChips],
     notifyMembers: document.getElementById('e-notify-members').checked,
-    image: (function(){ const v = document.getElementById('e-img-url') ? document.getElementById('e-img-url').value.trim() : ''; return v.startsWith('data:') ? '' : v; })(),
+    image: imgVal.startsWith('data:') ? '' : imgVal,
     featured: document.getElementById('e-featured').checked ? 'true' : 'false',
     registrationLink: document.getElementById('e-reg-link').value.trim(),
     price: document.getElementById('e-price').value.trim()
   };
 
-  DB.events.unshift(event);
+  // Build the list of dates (single or recurring)
+  const isRecurring = document.getElementById('e-recurring') && document.getElementById('e-recurring').checked;
+  let dates = [date];
+  let recurGroupId = null;
+  if (isRecurring) {
+    const freq = document.getElementById('e-recur-freq').value;
+    const dow = parseInt(document.getElementById('e-recur-dow').value);
+    const endType = document.getElementById('e-recur-end-type').value;
+    let count = null, until = null;
+    if (endType === 'occurrences') {
+      count = parseInt(document.getElementById('e-recur-count').value) || 8;
+    } else {
+      until = document.getElementById('e-recur-until').value;
+      if (!until) return toast('Please choose an end date for the recurring series.', 'error');
+    }
+    dates = buildRecurDates(date, freq, dow, count, until);
+    recurGroupId = 'rg_' + Date.now();
+  }
+
+  // Create one event per date
+  const postOption = document.querySelector('input[name="event-post-option"]:checked');
+  const postToWebsite = !postOption || postOption.value === 'both';
+  const newEvents = dates.map(function(rawDate, i) {
+    const dp = rawDate.split('-');
+    const dObj = new Date(parseInt(dp[0]), parseInt(dp[1])-1, parseInt(dp[2]));
+    const fmtDate = dObj.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    let fmtEndDate = '';
+    if (endDate && !isRecurring) {
+      const edp = endDate.split('-');
+      const edObj = new Date(parseInt(edp[0]), parseInt(edp[1])-1, parseInt(edp[2]));
+      fmtEndDate = edObj.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    }
+    return Object.assign({}, baseFields, {
+      id: Date.now() + i,
+      title,
+      date: fmtDate,
+      rawDate,
+      endDate: fmtEndDate,
+      rawEndDate: isRecurring ? '' : (endDate || ''),
+      postedToWebsite: postToWebsite,
+      recurGroupId: recurGroupId || ''
+    });
+  });
+
+  newEvents.forEach(ev => DB.events.unshift(ev));
   saveDB();
   renderEventTable();
   updateStats();
   updateOverviewEvents();
 
-  // Check post option - website or calendar only
-  const postOption = document.querySelector('input[name="event-post-option"]:checked');
-  const postToWebsite = !postOption || postOption.value === 'both';
-  event.postedToWebsite = postToWebsite;
-
   // Save to Firebase only if posting to website
   if (postToWebsite && window.saveToFirebase) {
-    window.saveToFirebase('events', {
-      title: event.title || '',
-      type: event.type || '',
-      date: event.date || '',
-      rawDate: event.rawDate || '',
-      endDate: event.endDate || '',
-      rawEndDate: event.rawEndDate || '',
-      startTime: event.startTime || '',
-      endTime: event.endTime || '',
-      location: event.location || '',
-      desc: event.desc || '',
-      image: event.image || '',
-      featured: event.featured || 'false',
-      registrationLink: event.registrationLink || '',
-      price: event.price || '',
-      active: 'true'
-    }).then(function(fbId) {
-      if (fbId) {
-        // Store Firebase ID back in localStorage for deletion later
-        const evIdx = DB.events.findIndex(e => e.id === event.id);
-        if (evIdx > -1) {
-          DB.events[evIdx].firebaseId = fbId;
-          saveDB();
+    newEvents.forEach(function(ev) {
+      window.saveToFirebase('events', {
+        title: ev.title || '',
+        type: ev.type || '',
+        date: ev.date || '',
+        rawDate: ev.rawDate || '',
+        endDate: ev.endDate || '',
+        rawEndDate: ev.rawEndDate || '',
+        startTime: ev.startTime || '',
+        endTime: ev.endTime || '',
+        location: ev.location || '',
+        desc: ev.desc || '',
+        image: ev.image || '',
+        featured: ev.featured || 'false',
+        registrationLink: ev.registrationLink || '',
+        price: ev.price || '',
+        active: 'true',
+        recurGroupId: ev.recurGroupId || ''
+      }).then(function(fbId) {
+        if (fbId) {
+          const evIdx = DB.events.findIndex(e => e.id === ev.id);
+          if (evIdx > -1) { DB.events[evIdx].firebaseId = fbId; saveDB(); }
         }
-      }
+      });
     });
   }
 
-  // Simulate sending calendar emails
+  // Toast and email
   const recipients = [...emailChips];
-  if (event.notifyMembers) {
-    const optedIn = DB.members.filter(m => m.notif !== 'none');
-    optedIn.forEach(m => { if (!recipients.includes(m.email)) recipients.push(m.email); });
+  if (baseFields.notifyMembers) {
+    DB.members.filter(m => m.notif !== 'none').forEach(m => { if (!recipients.includes(m.email)) recipients.push(m.email); });
   }
-
+  const countLabel = newEvents.length > 1 ? `${newEvents.length} recurring events` : 'Event';
   if (recipients.length > 0) {
-    toast(`✅ Event saved! Calendar invites sent to ${recipients.length} recipient${recipients.length > 1 ? 's' : ''}.`);
-  refreshCalendar();
+    toast(`✅ ${countLabel} saved! Calendar invites sent to ${recipients.length} recipient${recipients.length > 1 ? 's' : ''}.`);
   } else {
-    toast('✅ Event saved!');
-    refreshCalendar();
+    toast(`✅ ${countLabel} saved!`);
   }
+  refreshCalendar();
 
+  // Reset form
   emailChips = [];
   renderEmailChips();
-  ['e-title','e-date','e-end-date','e-start','e-end','e-loc','e-desc','e-img-url'].forEach(id => { var el = document.getElementById(id); if(el) el.value = ''; }); if(document.getElementById('e-img-url')) document.getElementById('e-img-url').value = '';
+  ['e-title','e-date','e-end-date','e-start','e-end','e-loc','e-desc','e-img-url'].forEach(id => { var el = document.getElementById(id); if(el) el.value = ''; });
   document.getElementById('e-notify-members').checked = false;
   document.getElementById('event-email-preview').style.display = 'none';
   removeEventImg();
+  // Reset recurring
+  const recurEl = document.getElementById('e-recurring');
+  if (recurEl) { recurEl.checked = false; document.getElementById('recurring-options').style.display = 'none'; document.getElementById('recur-preview').textContent = ''; }
 }
 
 function formatTime(t) {
@@ -3097,12 +3293,107 @@ function editEvent(id) {
   document.getElementById('edit-ev-reg-link').value = ev.registrationLink || '';
   document.getElementById('edit-ev-featured').checked = (ev.featured === 'true');
 
+  // Reset recurring panel
+  const editRecurChk = document.getElementById('edit-ev-recurring');
+  if (editRecurChk) {
+    editRecurChk.checked = false;
+    document.getElementById('edit-recurring-options').style.display = 'none';
+    document.getElementById('edit-recur-preview').textContent = '';
+    // Pre-select day of week from event date
+    const rawDate = ev.rawDate || '';
+    if (rawDate) {
+      const dp = rawDate.split('-');
+      if (dp.length === 3) {
+        const d = new Date(parseInt(dp[0]), parseInt(dp[1])-1, parseInt(dp[2]));
+        document.getElementById('edit-ev-recur-dow').value = d.getDay();
+      }
+    }
+  }
+
   const modal = document.getElementById('edit-event-modal');
   modal.style.display = 'flex';
 }
 
 function closeEditModal() {
   document.getElementById('edit-event-modal').style.display = 'none';
+}
+
+function generateEditRecurring() {
+  const dateVal = document.getElementById('edit-ev-date').value;
+  if (!dateVal) return toast('Please set a date on this event first.', 'error');
+  const freq = document.getElementById('edit-ev-recur-freq').value;
+  const dow = parseInt(document.getElementById('edit-ev-recur-dow').value);
+  const endType = document.getElementById('edit-ev-recur-end-type').value;
+  let count = null, until = null;
+  if (endType === 'occurrences') {
+    count = parseInt(document.getElementById('edit-ev-recur-count').value) || 8;
+  } else {
+    until = document.getElementById('edit-ev-recur-until').value;
+    if (!until) return toast('Please choose an end date.', 'error');
+  }
+  const dates = buildRecurDates(dateVal, freq, dow, count, until);
+  // Skip the first date (the current event already exists)
+  const newDates = dates.slice(1);
+  if (newDates.length === 0) return toast('No additional dates to generate.', 'error');
+
+  // Read current event fields
+  const title = document.getElementById('edit-ev-title').value.trim();
+  const startRaw = document.getElementById('edit-ev-start').value;
+  const endRaw = document.getElementById('edit-ev-end').value;
+  function fmt(t) { if (!t) return ''; const [h,m]=t.split(':'); const hr=parseInt(h); return (hr>12?hr-12:hr||12)+':'+m+' '+(hr>=12?'PM':'AM'); }
+
+  const baseFields = {
+    title: title || document.getElementById('edit-ev-title').value,
+    type: document.getElementById('edit-ev-type').value,
+    startTime: fmt(startRaw),
+    endTime: fmt(endRaw),
+    startTimeRaw: startRaw,
+    endTimeRaw: endRaw,
+    location: document.getElementById('edit-ev-loc').value.trim(),
+    desc: document.getElementById('edit-ev-desc').value.trim(),
+    image: document.getElementById('edit-ev-img').value.trim(),
+    endDate: '', rawEndDate: '', emails: [], notifyMembers: false,
+    featured: 'false', registrationLink: '', price: '',
+    postedToWebsite: document.getElementById('edit-ev-post-website') ? document.getElementById('edit-ev-post-website').checked : false,
+    recurGroupId: 'rg_' + Date.now()
+  };
+
+  const newEvents = newDates.map(function(rawDate, i) {
+    const dp = rawDate.split('-');
+    const dObj = new Date(parseInt(dp[0]), parseInt(dp[1])-1, parseInt(dp[2]));
+    return Object.assign({}, baseFields, {
+      id: Date.now() + i + 1,
+      date: dObj.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),
+      rawDate
+    });
+  });
+
+  newEvents.forEach(ev => DB.events.unshift(ev));
+  saveDB();
+  renderEventTable();
+  updateStats();
+  updateOverviewEvents();
+  refreshCalendar();
+
+  if (baseFields.postedToWebsite && window.saveToFirebase) {
+    newEvents.forEach(function(ev) {
+      window.saveToFirebase('events', {
+        title: ev.title||'', type: ev.type||'', date: ev.date||'', rawDate: ev.rawDate||'',
+        endDate:'', rawEndDate:'', startTime: ev.startTime||'', endTime: ev.endTime||'',
+        location: ev.location||'', desc: ev.desc||'', image: ev.image||'',
+        featured:'false', registrationLink:'', price:'', active:'true', recurGroupId: ev.recurGroupId||''
+      }).then(function(fbId) {
+        if (fbId) { const idx = DB.events.findIndex(e => e.id === ev.id); if (idx>-1){ DB.events[idx].firebaseId=fbId; saveDB(); } }
+      });
+    });
+  }
+
+  toast(`✅ ${newEvents.length} recurring event${newEvents.length>1?'s':''} added after "${title}"`);
+  // Reset recurring panel
+  document.getElementById('edit-ev-recurring').checked = false;
+  document.getElementById('edit-recurring-options').style.display = 'none';
+  document.getElementById('edit-recur-preview').textContent = '';
+  closeEditModal();
 }
 
 function previewEditImg(url) {
@@ -3947,6 +4238,53 @@ function refreshAll() {
       <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.85rem;color:rgba(255,255,255,0.7);cursor:pointer;">
         <input type="checkbox" id="edit-ev-featured" style="accent-color:var(--b);"> ⭐ Feature on Home Page
       </label>
+    </div>
+
+    <!-- RECURRING FROM EDIT -->
+    <div style="background:rgba(107,31,58,0.1);border:1px solid rgba(107,31,58,0.3);padding:0.9rem 1.1rem;margin-bottom:1rem;">
+      <label style="display:flex;align-items:center;gap:0.6rem;cursor:pointer;font-size:0.85rem;color:rgba(255,255,255,0.9);font-weight:500;user-select:none;">
+        <input type="checkbox" id="edit-ev-recurring" style="accent-color:var(--b);" onchange="toggleEditRecurring()">
+        🔁 Generate recurring instances from this event
+      </label>
+      <div style="font-size:0.72rem;color:rgba(255,255,255,0.5);margin-top:0.3rem;">Creates new copies of this event on a schedule — does not modify this event.</div>
+      <div id="edit-recurring-options" style="display:none;margin-top:0.9rem;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:0.8rem;">
+          <div class="f-group">
+            <label class="f-label">Repeats</label>
+            <select class="f-select" id="edit-ev-recur-freq" onchange="updateEditRecurPreview()">
+              <option value="weekly">Every Week</option>
+              <option value="biweekly">Every 2 Weeks</option>
+              <option value="monthly">Monthly (same date)</option>
+            </select>
+          </div>
+          <div class="f-group">
+            <label class="f-label">Day of Week</label>
+            <select class="f-select" id="edit-ev-recur-dow" onchange="updateEditRecurPreview()">
+              <option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option>
+              <option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:0.8rem;">
+          <div class="f-group">
+            <label class="f-label">End After</label>
+            <select class="f-select" id="edit-ev-recur-end-type" onchange="toggleEditRecurEndType()">
+              <option value="occurrences">Number of Occurrences</option>
+              <option value="date">Specific End Date</option>
+            </select>
+          </div>
+          <div class="f-group" id="edit-recur-count-group">
+            <label class="f-label">Occurrences (including this one)</label>
+            <input class="f-input" id="edit-ev-recur-count" type="number" min="2" max="52" value="8" oninput="updateEditRecurPreview()"/>
+          </div>
+          <div class="f-group" id="edit-recur-until-group" style="display:none;">
+            <label class="f-label">Until Date</label>
+            <input class="f-input" id="edit-ev-recur-until" type="date" onchange="updateEditRecurPreview()"/>
+          </div>
+        </div>
+        <div id="edit-recur-preview" style="font-size:0.78rem;color:rgba(201,168,76,0.85);margin-bottom:0.8rem;min-height:1.2em;"></div>
+        <button class="btn btn-burg btn-sm" onclick="generateEditRecurring()">🔁 Generate Recurring Events</button>
+      </div>
     </div>
 
     <div style="display:flex;gap:0.8rem;justify-content:flex-end;">
