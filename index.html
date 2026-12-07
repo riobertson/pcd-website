@@ -647,10 +647,8 @@ body{font-family:Jost,sans-serif;background:var(--c);color:var(--td);line-height
           <!-- Staff Card 2: Michael Robertson -->
           <div class="staff-card sc-hidden" id="staffCard2">
             <div class="staff-inner">
-              <div class="staff-accent" style="background:linear-gradient(135deg,#0E1B2E,#2D1A3E);">
-                <span class="staff-accent-cross">✝</span>
-                <div class="staff-initials">MR</div>
-                <div class="staff-accent-name">Michael<br>Robertson</div>
+              <div class="staff-accent" style="background:#0E1B2E;padding:0;overflow:hidden;">
+                <img src="images/staff-michael-robertson.webp" alt="Michael Robertson" style="width:100%;height:100%;min-height:220px;object-fit:cover;object-position:center 12%;transform:scale(1.18);display:block;">
               </div>
               <div class="staff-body">
                 <div class="staff-role-lbl">Church Staff</div>
@@ -1318,7 +1316,7 @@ function renderFirebaseEvents(events, grid) {
       ? '<div class="event-img-wrap"><img src="' + ev.image + '" alt="' + ev.title + '" style="width:100%;height:auto;display:block;"/>' + (isRecurring ? '<div class="event-recur-banner">🔁 Recurring</div>' : '') + '</div>'
       : '<div class="event-bar' + (bar ? ' '+bar : '') + '"></div>';
     var calHtml = isRecurring
-      ? '<div class="event-cal" style="background:rgba(201,168,76,0.12);border-color:rgba(201,168,76,0.3);"><div class="event-cal-mo" style="font-size:0.55rem;">EVERY</div><div class="event-cal-day" style="font-size:0.9rem;line-height:1.1;">' + (ev.recurDow||'WK').substring(0,3).toUpperCase() + '</div></div>'
+      ? '<div class="event-cal" style="background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.4);"><div class="event-cal-mo" style="font-size:0.55rem;background:rgba(201,168,76,0.3);color:#3a2200;">EVERY</div><div class="event-cal-day" style="font-size:0.9rem;line-height:1.1;color:#3a2200;font-weight:700;">' + (ev.recurDow||'WK').substring(0,3).toUpperCase() + '</div></div>'
       : (function() {
           var dateObj = ev.rawDate ? new Date(ev.rawDate + 'T00:00:00') : new Date();
           return '<div class="event-cal"><div class="event-cal-mo">' + dateObj.toLocaleString('en-US',{month:'short'}).toUpperCase() + '</div><div class="event-cal-day">' + dateObj.getDate() + '</div></div>';
@@ -1860,7 +1858,7 @@ function loadFromFirebase() {
       html += "<div class=\"event-body\">";
       html += "<div class=\"event-date-row\">";
       if (isRecurring) {
-        html += "<div class=\"event-cal\" style=\"background:rgba(201,168,76,0.12);border-color:rgba(201,168,76,0.3);\"><div class=\"event-cal-mo\" style=\"font-size:0.55rem;\">EVERY</div><div class=\"event-cal-day\" style=\"font-size:0.9rem;line-height:1.1;\">" + (ev.recurDow||"WK").substring(0,3).toUpperCase() + "</div></div>";
+        html += "<div class=\"event-cal\" style=\"background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.4);\"><div class=\"event-cal-mo\" style=\"font-size:0.55rem;background:rgba(201,168,76,0.3);color:#3a2200;\">EVERY</div><div class=\"event-cal-day\" style=\"font-size:0.9rem;line-height:1.1;color:#3a2200;font-weight:700;\">" + (ev.recurDow||"WK").substring(0,3).toUpperCase() + "</div></div>";
       } else {
         var dp = ev.rawDate ? ev.rawDate.split("-") : null;
         var dateObj = dp ? new Date(parseInt(dp[0]), parseInt(dp[1])-1, parseInt(dp[2])) : null;
