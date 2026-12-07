@@ -152,6 +152,8 @@ body{font-family:Jost,sans-serif;background:var(--c);color:var(--td);line-height
 .events-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:1.8rem;margin-top:3rem;}
 .event-card{background:var(--w);overflow:hidden;box-shadow:0 2px 16px rgba(0,0,0,0.05);transition:transform 0.2s,box-shadow 0.2s;}
 .event-card:hover{transform:translateY(-3px);box-shadow:0 10px 36px rgba(0,0,0,0.1);}
+.event-img-wrap{position:relative;overflow:hidden;}
+.event-recur-banner{position:absolute;top:14px;left:-28px;background:linear-gradient(90deg,#C9A84C,#e8c96a);color:#1a0a00;font-size:0.6rem;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;padding:5px 40px;transform:rotate(-45deg);transform-origin:center;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.25);pointer-events:none;}
 .event-bar{height:6px;background:var(--b);}
 .event-bar.gold{background:var(--g);}
 .event-bar.navy{background:var(--n);}
@@ -1856,7 +1858,7 @@ function loadFromFirebase() {
       var bar = barColors[ev.type] || "";
       html += "<div class=\"event-card\">";
       if (ev.image) {
-        html += "<div><img src=\"" + ev.image + "\" style=\"width:100%;height:auto;display:block\"/></div>";
+        html += "<div class=\"event-img-wrap\"><img src=\"" + ev.image + "\" style=\"width:100%;height:auto;display:block;\"/>" + (isRecurring ? "<div class=\"event-recur-banner\">🔁 Recurring</div>" : "") + "</div>";
       } else {
         html += "<div class=\"event-bar" + (bar ? " "+bar : "") + "\"></div>";
       }
