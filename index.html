@@ -420,6 +420,8 @@ body{background:var(--bg);color:var(--text);font-family:Jost,sans-serif;font-siz
 .staff-card{background:var(--bg2);padding:2rem 1.5rem;border:1px solid var(--card-border);text-align:center;transition:border-color 0.2s,background 0.2s;}
 .staff-card:hover{background:rgba(255,255,255,0.04);border-color:rgba(201,168,76,0.2);}
 .staff-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--b),var(--bg2));margin:0 auto 1rem;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:600;color:rgba(255,255,255,0.6);border:1px solid rgba(107,31,58,0.4);}
+.staff-avatar.has-img{padding:0;overflow:hidden;border-color:rgba(201,168,76,0.35);}
+.staff-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
 .staff-name{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:400;color:var(--w);margin-bottom:0.3rem;}
 .staff-role{font-size:0.62rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--g);font-weight:500;}
 
@@ -764,30 +766,17 @@ body{background:var(--bg);color:var(--text);font-family:Jost,sans-serif;font-siz
   <div class="section">
     <div class="container">
       <div class="leadership-grid">
-        <!-- Senior Pastor -->
+        <!-- Lead Pastors -->
         <div class="bio-card">
           <div class="bio-photo bio-photo-img">
-            <img src="images/staff-michael-robertson.webp" alt="Pastor Michael Herron" class="bio-img">
+            <img src="images/pastors-herron.webp" alt="Pastor Michael Herron and First Lady Mal Herron" class="bio-img">
           </div>
           <div class="bio-content">
-            <div class="bio-role">Senior Pastor</div>
-            <div class="bio-name">Michael Herron</div>
+            <div class="bio-role">Senior Pastor &amp; First Lady</div>
+            <div class="bio-name">Michael &amp; Mal Herron</div>
             <div class="bio-rule"></div>
             <div class="bio-quote">"We exist to empower people for the purpose God created them for."</div>
-            <div class="bio-text">Pastor Michael Robertson leads Purpose Church of Denton with a heart for restoration and community. His ministry is rooted in the belief that every person carries God-given purpose, and his calling is to help people discover and walk in that purpose.</div>
-          </div>
-        </div>
-        <!-- First Lady -->
-        <div class="bio-card">
-          <div class="bio-photo">
-            <div class="bio-initials-placeholder">MH</div>
-          </div>
-          <div class="bio-content">
-            <div class="bio-role">First Lady</div>
-            <div class="bio-name">Mal Herron</div>
-            <div class="bio-rule"></div>
-            <div class="bio-quote">"Together we serve, together we grow — in faith, in love, and in purpose."</div>
-            <div class="bio-text">First Lady Mal Herron walks alongside Pastor Michael with a heart for people, prayer, and the community. She brings warmth and strength to every ministry she touches and embodies the spirit of Purpose Church.</div>
+            <div class="bio-text">Pastor Michael Herron leads Purpose Church of Denton with a heart for restoration and community, rooted in the belief that every person carries God-given purpose and the calling to help others discover and walk in it. Alongside him, First Lady Mal Herron serves with a heart for people, prayer, and community, bringing warmth and strength to every ministry she touches.</div>
           </div>
         </div>
       </div>
@@ -805,6 +794,11 @@ body{background:var(--bg);color:var(--text);font-family:Jost,sans-serif;font-siz
             <div class="staff-avatar">TW</div>
             <div class="staff-name">Tamara Wilson</div>
             <div class="staff-role">Worship Leader</div>
+          </div>
+          <div class="staff-card">
+            <div class="staff-avatar has-img"><img src="images/staff-michael-robertson.webp" alt="Michael Robertson"></div>
+            <div class="staff-name">Michael Robertson</div>
+            <div class="staff-role">Sound Team Leader</div>
           </div>
           <div class="staff-card">
             <div class="staff-avatar">CE</div>
