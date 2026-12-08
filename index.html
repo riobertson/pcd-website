@@ -533,6 +533,9 @@ body{background:var(--bg);color:var(--text);font-family:Jost,sans-serif;font-siz
 .gj-title{font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:300;color:var(--w);margin-bottom:0.6rem;}
 .gj-title em{font-style:italic;color:var(--g);}
 .gj-text{font-size:0.88rem;color:var(--text-dim);max-width:48ch;margin:0 auto 1.8rem;line-height:1.75;}
+.group-banner.gb-photo{padding:1.5rem;}
+.gb-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;z-index:0;}
+.gb-scrim{position:absolute;inset:0;background:linear-gradient(to top,rgba(7,16,28,0.92) 0%,rgba(7,16,28,0.45) 45%,rgba(7,16,28,0.15) 100%);z-index:0;}
 
 /* ===================== CONTACT ===================== */
 .contact-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:1px;}
@@ -1116,6 +1119,25 @@ body{background:var(--bg);color:var(--text);font-family:Jost,sans-serif;font-siz
               <span class="gd-chip gold">Monthly Meetings</span>
               <span class="gd-chip">All Men Welcome</span>
               <span class="gd-chip">Discipleship</span>
+            </div>
+            <a class="btn-outline" href="#">Learn More</a>
+          </div>
+        </div>
+        <div class="group-card">
+          <div class="group-banner gb-photo">
+            <img class="gb-img" src="images/praise-team.webp" alt="Purpose Church of Denton praise team leading worship">
+            <div class="gb-scrim"></div>
+            <div class="gb-label">
+              <div class="gb-type">Worship Ministry</div>
+              <div class="gb-name">Praise Team</div>
+            </div>
+          </div>
+          <div class="group-body">
+            <div class="group-desc">Our worship team leads the congregation into God's presence through song and praise. If you have a heart for worship and a gift to share, there's a place for you on the team.</div>
+            <div class="group-details">
+              <span class="gd-chip gold">Sunday Worship</span>
+              <span class="gd-chip">Vocalists &amp; Musicians</span>
+              <span class="gd-chip">All Are Welcome</span>
             </div>
             <a class="btn-outline" href="#">Learn More</a>
           </div>
