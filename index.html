@@ -1446,10 +1446,23 @@ function loadEventsFromDash() {
         events.sort((a, b) => new Date(a.rawDate || 0) - new Date(b.rawDate || 0));
         renderFirebaseEvents(events, grid);
       } else {
-        loadEventsFromLocalStorage(grid);
+        showEventsEmpty(grid);
       }
     })
-    .catch(() => loadEventsFromLocalStorage(grid));
+    .catch(() => showEventsEmpty(grid));
+}
+
+// Graceful empty state for Events (shown on no data or a Firebase error).
+// Replaces a prior call to an undefined loadEventsFromLocalStorage, which
+// threw a ReferenceError and left the Events grid blank.
+function showEventsEmpty(grid) {
+  if (!grid) return;
+  grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:4rem 2rem;border:1px solid var(--card-border);">'
+    + '<div class="empty-icon"><div class="empty-cross"></div></div>'
+    + '<div class="empty-title">No Events Posted Yet</div>'
+    + '<p class="empty-text">Check back soon. Events will appear here when posted by church staff.</p>'
+    + '<a class="btn-outline" href="https://www.facebook.com/PurposeChurchofDenton/" target="_blank">Follow on Facebook</a>'
+    + '</div>';
 }
 
 function renderFirebaseEvents(events, grid) {
@@ -1650,7 +1663,9 @@ function loadAnnouncementsFromDash() {
 // Load dashboard data on page load
 document.addEventListener('DOMContentLoaded', function() {
   setTimeout(loadDashboardData, 100);
-  setInterval(loadDashboardData, 5000);
+  // Data is loaded once per visit. Do NOT poll on an interval: this site
+  // reads from the Firebase free (Spark) tier, and a short interval drains
+  // the daily read quota and takes Events + Sermons offline (429 errors).
   // Deep-link support: open the page named in the URL hash (e.g. #contact)
   var h = (window.location.hash || '').replace('#','');
   if (h && pages.indexOf(h) !== -1) { showPage(h); }
