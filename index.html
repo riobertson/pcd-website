@@ -1412,6 +1412,33 @@ setInterval(checkLive, 60000);
 // LOAD DATA FROM DASHBOARD (localStorage)
 // ══════════════════════════════════════════
 
+// ── Firebase read cache (localStorage, TTL) ──
+// This site reads from the Firestore free (Spark) tier, which caps daily
+// document reads. Serving repeat reads from localStorage within a TTL keeps
+// total reads well under quota: page reloads and the background refresh
+// timers hit the cache instead of the network. A 429 or any error response
+// is never cached, so a transient outage cannot get "stuck". Keyed by the
+// full request URL so different queries (page sizes) never collide.
+var FB_CACHE_TTL = 30 * 60 * 1000; // 30 minutes
+function fbCachedJson(url) {
+  var key = 'pcd_fbcache:' + url;
+  try {
+    var raw = localStorage.getItem(key);
+    if (raw) {
+      var c = JSON.parse(raw);
+      if (c && typeof c.ts === 'number' && (Date.now() - c.ts) < FB_CACHE_TTL && c.data) {
+        return Promise.resolve(c.data);
+      }
+    }
+  } catch (e) {}
+  return fetch(url).then(function(r){ return r.json(); }).then(function(data){
+    if (data && !data.error) {
+      try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data: data })); } catch (e) {}
+    }
+    return data;
+  });
+}
+
 function loadDashboardData() {
   loadEventsFromDash();
   loadSermonsFromDash();
@@ -1427,8 +1454,7 @@ function loadEventsFromDash() {
   const apiKey = 'AIzaSyDpE_gUXCy12EO6qwcz2BuFMyiY1UcJc-w';
   const base = 'https://firestore.googleapis.com/v1/projects/purposechurchdenton/databases/(default)/documents/';
 
-  fetch(base + 'events?key=' + apiKey + '&pageSize=100')
-    .then(r => r.json())
+  fbCachedJson(base + 'events?key=' + apiKey + '&pageSize=100')
     .then(data => {
       if (data.documents && data.documents.length) {
         const events = data.documents.map(doc => {
@@ -1531,8 +1557,7 @@ function loadSermonsFromDash() {
   var PROJECT='purposechurchdenton';
   var API_KEY='AIzaSyDpE_gUXCy12EO6qwcz2BuFMyiY1UcJc-w';
   var url='https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/sermons?key='+API_KEY+'&pageSize=50';
-  fetch(url)
-    .then(function(r){return r.json();})
+  fbCachedJson(url)
     .then(function(data){
       _sermonData=(data.documents||[]).map(function(doc){
         var f=doc.fields||{};
@@ -1960,8 +1985,7 @@ var PCD_PROJECT = "purposechurchdenton";
 
 function fetchCollection(name, callback) {
   var url = "https://firestore.googleapis.com/v1/projects/" + PCD_PROJECT + "/databases/(default)/documents/" + name + "?key=AIzaSyDpE_gUXCy12EO6qwcz2BuFMyiY1UcJc-w";
-  fetch(url)
-    .then(function(r){ return r.json(); })
+  fbCachedJson(url)
     .then(function(data){
       if (!data.documents) { callback([]); return; }
       var docs = data.documents.map(function(d){
@@ -2109,11 +2133,15 @@ function loadFromFirebase() {
   });
 }
 
-// Load on page ready and refresh every 30 seconds
+// Load on page ready, then refresh at the cache TTL (not every 30s).
+// A short interval re-rendered the DOM constantly and, before caching,
+// drained the Firestore free-tier read quota. Reads are now served from
+// the localStorage cache, and this refresh is aligned to its TTL so it
+// only fetches again once the cache has expired.
 window.addEventListener("load", function() {
   loadFromFirebase();
   loadFeaturedEvent();
-  setInterval(loadFromFirebase, 30000);
+  setInterval(loadFromFirebase, FB_CACHE_TTL);
 });
 
 // Featured events carousel
@@ -2121,8 +2149,7 @@ var feEvents = [], feIndex = 0, feTimer = null;
 
 function loadFeaturedEvent() {
   var API_KEY = 'AIzaSyDpE_gUXCy12EO6qwcz2BuFMyiY1UcJc-w';
-  fetch('https://firestore.googleapis.com/v1/projects/purposechurchdenton/databases/(default)/documents/events?key=' + API_KEY + '&pageSize=20')
-    .then(function(r){ return r.json(); })
+  fbCachedJson('https://firestore.googleapis.com/v1/projects/purposechurchdenton/databases/(default)/documents/events?key=' + API_KEY + '&pageSize=20')
     .then(function(data){
       var docs = (data.documents || []).map(function(doc){
         var f = doc.fields || {};
