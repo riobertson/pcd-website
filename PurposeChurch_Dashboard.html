@@ -344,11 +344,12 @@ html,body{height:100%;font-family:'Jost',sans-serif;background:var(--n);color:va
           <!-- ══ SERMONS ══ -->
           <div class="panel" id="panel-sermons">
             <div class="dash-card">
-              <div class="dash-card-title">📖 Add New Sermon</div>
+              <div class="dash-card-title" id="sermon-form-title">📖 Add New Sermon</div>
               <div class="f-row">
                 <div class="f-group"><label class="f-label">Date</label><input class="f-input" id="s-date" type="date"/></div>
                 <div class="f-group"><label class="f-label">Series Name</label><input class="f-input" id="s-series" placeholder="e.g. Walking in Purpose"/></div>
               </div>
+              <div class="f-group"><label class="f-label">Speaker</label><input class="f-input" id="s-pastor" placeholder="Pastor Michael Herron"/></div>
               <div class="f-group"><label class="f-label">Sermon Title</label><input class="f-input" id="s-title" placeholder="e.g. Your Purpose Is Not an Accident"/></div>
               <div class="f-group"><label class="f-label">Scripture</label><input class="f-input" id="s-scripture" placeholder="e.g. Jeremiah 29:11 — For I know the plans..."/></div>
               <div class="f-group"><label class="f-label">Pastor's Notes <span style="color:rgba(255,255,255,0.7);font-size:0.62rem;text-transform:none;letter-spacing:0;">(one point per line)</span></label><textarea class="f-textarea" id="s-notes" rows="6" placeholder="God's plans for you were established before the foundation of the world.&#10;Purpose is not found — it is revealed through obedience and surrender.&#10;Key Point: You were made on purpose, for a purpose."></textarea></div>
@@ -356,7 +357,8 @@ html,body{height:100%;font-family:'Jost',sans-serif;background:var(--n);color:va
                 <div class="f-group"><label class="f-label">Tag / Series Label</label><input class="f-input" id="s-tag" placeholder="e.g. Purpose Series"/></div>
                 <div class="f-group"><label class="f-label">Facebook Video Link (optional)</label><input class="f-input" id="s-fb" placeholder="https://facebook.com/..."/></div>
               </div>
-              <button class="btn btn-burg" onclick="addSermon()">+ Post Sermon</button>
+              <button class="btn btn-burg" id="sermon-save-btn" onclick="saveSermon()">+ Post Sermon</button>
+              <button class="btn btn-ghost" id="sermon-cancel-btn" onclick="cancelEditSermon()" style="display:none;margin-left:0.5rem;">Cancel Edit</button>
             </div>
             <div class="dash-card">
               <div class="dash-card-title">📋 All Sermons</div>
@@ -1316,43 +1318,163 @@ function toast(msg, type='success') {
 }
 
 // ── SERMONS ──
-function addSermon() {
-  const date = document.getElementById('s-date').value;
-  const title = document.getElementById('s-title').value.trim();
-  if (!date || !title) return toast('Please fill in at least Date and Title.', 'error');
-  const sermon = {
-    id: Date.now(),
-    date: new Date(date).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}),
+let editingSermonId = null;
+
+// Format a yyyy-mm-dd value into a display date WITHOUT a UTC day-shift.
+function fmtSermonDate(v) {
+  if (!v) return '';
+  var p = String(v).split('-');
+  if (p.length === 3 && p[0].length === 4) {
+    return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+  }
+  var d = new Date(v);
+  return isNaN(d) ? String(v) : d.toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
+}
+
+// Reverse: a display date (or yyyy-mm-dd) into the date input's yyyy-mm-dd, local-safe.
+function toDateInput(s) {
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  var d = new Date(s);
+  if (isNaN(d)) return '';
+  var m = String(d.getMonth() + 1).padStart(2, '0');
+  var day = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + m + '-' + day;
+}
+
+function readSermonForm() {
+  return {
+    date: fmtSermonDate(document.getElementById('s-date').value),
     series: document.getElementById('s-series').value.trim(),
-    title,
+    title: document.getElementById('s-title').value.trim(),
     scripture: document.getElementById('s-scripture').value.trim(),
     notes: document.getElementById('s-notes').value.trim(),
     tag: document.getElementById('s-tag').value.trim(),
     fb: document.getElementById('s-fb').value.trim(),
+    pastor: document.getElementById('s-pastor').value.trim() || 'Pastor Michael Herron'
   };
+}
+
+function clearSermonForm() {
+  ['s-date','s-series','s-title','s-scripture','s-notes','s-tag','s-fb','s-pastor'].forEach(function(id){ document.getElementById(id).value = ''; });
+}
+
+// Fields written to Firebase (and read by the live website).
+function sermonFBFields(s) {
+  return {
+    title: s.title || '',
+    date: s.date || '',
+    series: s.series || '',
+    scripture: s.scripture || '',
+    notes: s.notes || '',
+    tag: s.tag || '',
+    pastor: s.pastor || 'Pastor Michael Herron'
+  };
+}
+
+// Single entry point for the form button — adds a new sermon or saves an edit.
+function saveSermon() {
+  if (editingSermonId !== null) return updateSermon();
+  var rawDate = document.getElementById('s-date').value;
+  var f = readSermonForm();
+  if (!rawDate || !f.title) return toast('Please fill in at least Date and Title.', 'error');
+  var sermon = Object.assign({ id: Date.now() }, f);
   DB.sermons.unshift(sermon);
   saveDB();
   renderSermonTable();
   updateStats();
-  ['s-date','s-series','s-title','s-scripture','s-notes','s-tag','s-fb'].forEach(id => document.getElementById(id).value = '');
-  // Save to Firebase
+  clearSermonForm();
   if (window.saveToFirebase) {
-    window.saveToFirebase('sermons', {
-      title: sermon.title || '',
-      date: sermon.date || '',
-      series: sermon.series || '',
-      scripture: sermon.scripture || '',
-      notes: sermon.notes || '',
-      tag: sermon.tag || '',
-      pastor: 'Pastor Michael Herron'
-    }).then(function(fbId) {
+    window.saveToFirebase('sermons', sermonFBFields(sermon)).then(function(fbId) {
       if (fbId) {
-        const sIdx = DB.sermons.findIndex(s => s.id === sermon.id);
+        var sIdx = DB.sermons.findIndex(function(s){ return s.id === sermon.id; });
         if (sIdx > -1) { DB.sermons[sIdx].firebaseId = fbId; saveDB(); }
       }
     });
   }
   toast('✅ Sermon posted successfully!');
+}
+
+// Load an existing sermon back into the form for editing.
+function editSermon(id) {
+  var s = DB.sermons.find(function(x){ return x.id === id; });
+  if (!s) return;
+  editingSermonId = id;
+  document.getElementById('s-date').value = toDateInput(s.date);
+  document.getElementById('s-series').value = s.series || '';
+  document.getElementById('s-title').value = s.title || '';
+  document.getElementById('s-scripture').value = s.scripture || '';
+  document.getElementById('s-notes').value = s.notes || '';
+  document.getElementById('s-tag').value = s.tag || '';
+  document.getElementById('s-fb').value = s.fb || '';
+  document.getElementById('s-pastor').value = s.pastor || '';
+  document.getElementById('sermon-form-title').textContent = '✏️ Edit Sermon';
+  document.getElementById('sermon-save-btn').textContent = 'Update Sermon';
+  document.getElementById('sermon-cancel-btn').style.display = 'inline-flex';
+  document.getElementById('panel-sermons').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function cancelEditSermon() {
+  editingSermonId = null;
+  clearSermonForm();
+  document.getElementById('sermon-form-title').textContent = '📖 Add New Sermon';
+  document.getElementById('sermon-save-btn').textContent = '+ Post Sermon';
+  document.getElementById('sermon-cancel-btn').style.display = 'none';
+}
+
+// Save an edit: update locally, then PATCH the existing Firebase doc in place (never a duplicate).
+function updateSermon() {
+  var idx = DB.sermons.findIndex(function(x){ return x.id === editingSermonId; });
+  if (idx < 0) return cancelEditSermon();
+  var rawDate = document.getElementById('s-date').value;
+  var f = readSermonForm();
+  if (!rawDate || !f.title) return toast('Please fill in at least Date and Title.', 'error');
+  var prev = DB.sermons[idx];
+  DB.sermons[idx] = Object.assign({}, prev, f);
+  saveDB();
+  renderSermonTable();
+  updateStats();
+
+  var apiKey = "AIzaSyDpE_gUXCy12EO6qwcz2BuFMyiY1UcJc-w";
+  var project = "purposechurchdenton";
+  var fbFields = sermonFBFields(DB.sermons[idx]);
+
+  function patchSermon(docId) {
+    var fields = {}; var mask = '';
+    Object.keys(fbFields).forEach(function(k){ fields[k] = { stringValue: String(fbFields[k]) }; mask += '&updateMask.fieldPaths=' + k; });
+    fetch("https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents/sermons/" + docId + "?key=" + apiKey + mask, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: fields })
+    })
+      .then(function(r){ return r.json(); })
+      .then(function(){ DB.sermons[idx].firebaseId = docId; saveDB(); toast('✅ Sermon updated on website!'); })
+      .catch(function(e){ console.error(e); toast('Could not update sermon on website.', 'error'); });
+  }
+
+  if (prev.firebaseId) {
+    patchSermon(prev.firebaseId);
+  } else {
+    // No stored ID: find the existing doc by its previous title + date, else create one.
+    fetch("https://firestore.googleapis.com/v1/projects/" + project + "/databases/(default)/documents/sermons?key=" + apiKey + "&pageSize=100")
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        var match = null;
+        if (data.documents) {
+          match = data.documents.find(function(doc){
+            var fl = doc.fields || {};
+            return (fl.title ? fl.title.stringValue : '') === prev.title && (fl.date ? fl.date.stringValue : '') === prev.date;
+          });
+        }
+        if (match) { patchSermon(match.name.split('/').pop()); }
+        else if (window.saveToFirebase) {
+          window.saveToFirebase('sermons', fbFields).then(function(newId){ if (newId) { DB.sermons[idx].firebaseId = newId; saveDB(); } toast('✅ Sermon updated on website!'); });
+        }
+      })
+      .catch(function(e){ console.error(e); toast('Could not update sermon on website.', 'error'); });
+  }
+
+  cancelEditSermon();
 }
 
 function deleteSermon(id) {
@@ -1407,7 +1529,7 @@ function renderSermonTable() {
       <td>${s.title}</td>
       <td style="color:rgba(255,255,255,0.85)">${s.series || '—'}</td>
       <td>${s.tag ? `<span class="badge badge-active">${s.tag}</span>` : '—'}</td>
-      <td><button class="btn btn-red btn-sm" onclick="deleteSermon(${s.id})">Delete</button></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="editSermon(${s.id})">Edit</button> <button class="btn btn-red btn-sm" onclick="deleteSermon(${s.id})">Delete</button></td>
     </tr>`).join('');
 }
 
