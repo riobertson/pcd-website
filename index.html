@@ -1524,7 +1524,7 @@ function loadSermonsFromDash() {
       _sermonData=(data.documents||[]).map(function(doc){
         var f=doc.fields||{};
         var get=function(k){return f[k]?(f[k].stringValue||f[k].integerValue||''):''};
-        return{title:get('title'),scripture:get('scripture'),date:get('date'),series:get('series'),notes:get('notes')};
+        return{title:get('title'),scripture:get('scripture'),date:get('date'),series:get('series'),notes:get('notes'),fb:get('fb')};
       }).filter(function(s){return s.title;});
       _sermonData.sort(function(a,b){return new Date(b.date||0)-new Date(a.date||0);});
       renderSermonList();
@@ -1585,7 +1585,7 @@ function openSermonDetail(idx){
     '<div class="sm-det-h">'+escH(s.title)+'</div>'+
     (s.scripture?'<div class="sm-det-scr">'+escH(s.scripture)+'</div>':'')+
     notesHtml+
-    '<a class="sm-watch" href="https://www.facebook.com/purposechurchofdenton/videos" target="_blank" rel="noopener">▶&nbsp; Watch on Facebook</a>';
+    '<a class="sm-watch" href="'+escH((s.fb&&s.fb.trim())?s.fb.trim():'https://www.facebook.com/purposechurchofdenton/videos')+'" target="_blank" rel="noopener">▶&nbsp; Watch on Facebook</a>';
   var panel=document.getElementById('sm-detail');
   panel.classList.add('open');panel.removeAttribute('aria-hidden');
   panel.scrollTop=0;document.body.style.overflow='hidden';
