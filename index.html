@@ -1625,6 +1625,11 @@ function openSermonDetail(idx){
     notesHtml+
     '<a class="sm-watch" href="'+escH((s.fb&&s.fb.trim())?s.fb.trim():'https://www.facebook.com/purposechurchofdenton/videos')+'" target="_blank" rel="noopener">▶&nbsp; Watch on Facebook</a>';
   var panel=document.getElementById('sm-detail');
+  // The panel has an inline display:none; the .open class only animates the
+  // transform, so it must be made visible here or it never shows while the
+  // body scroll gets locked (page appears frozen until a refresh).
+  panel.style.display='block';
+  void panel.offsetWidth; // force reflow so the slide-in transition runs
   panel.classList.add('open');panel.removeAttribute('aria-hidden');
   panel.scrollTop=0;document.body.style.overflow='hidden';
 }
@@ -1633,6 +1638,8 @@ function closeSermonDetail(){
   var panel=document.getElementById('sm-detail');
   panel.classList.remove('open');panel.setAttribute('aria-hidden','true');
   document.body.style.overflow='';
+  // Hide after the slide-out finishes, unless it was reopened meanwhile.
+  setTimeout(function(){ if(!panel.classList.contains('open')) panel.style.display='none'; },400);
 }
 
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSermonDetail();});
